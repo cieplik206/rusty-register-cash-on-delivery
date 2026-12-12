@@ -1,0 +1,44 @@
+[package]
+name = "rusty-register-cash-on-delivery"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Cash on delivery (`cashondelivery`) payment method for Rusty Register storefronts."
+license = "MIT"
+repository = "https://github.com/cieplik206/rusty-register-cash-on-delivery"
+documentation = "https://docs.rs/rusty-register-cash-on-delivery"
+readme = "README.md"
+keywords = ["cash-on-delivery", "payments", "ecommerce", "rusty-register", "laravel-rust"]
+categories = ["web-programming"]
+include = [
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/README.md",
+    "/LICENSE",
+    "/LICENSE-BAGISTO.md",
+    "/NOTICE.md",
+    "/.env.example",
+    "/src/**",
+    "/resources/**",
+    "/public/**",
+]
+
+[workspace]
+members = ["."]
+
+[dependencies]
+# The storefront core with its payment gateway registry (`rusty_register::payment::gateways`).
+rusty-register = { version = "0.1.0", git = "https://github.com/cieplik206/rusty-register.git", branch = "main" }
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+serde_json = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.3", default-features = false, features = ["database-postgres"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
