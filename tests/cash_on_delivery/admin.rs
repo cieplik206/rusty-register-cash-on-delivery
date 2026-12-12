@@ -1,7 +1,9 @@
 //! The admin panel: an administrator places a customer's order paid on delivery, offered only
 //! while the method is available for that cart.
 
+use laravel::model::create;
 use laravel::testing::prelude::*;
+use rusty_register::models::checkout::CartPayment;
 use rusty_register::models::sales::Order;
 use rusty_register_cash_on_delivery::method::CODE;
 use serde_json::json;
@@ -97,13 +99,24 @@ async fn the_panel_neither_offers_nor_places_it_while_it_is_off(app: Application
     let offered = support::admin_cart_ready(&app, &admin, &cart, &product).await;
     assert!(!offered.contains(&CODE.to_owned()), "{offered:?}");
 
-    // The method saved on the cart all the same, as an old form would post it.
+    // A stale form cannot save a disabled method.
     admin_json(
         app.post(format!("/admin/sales/cart/{}/payment-methods", cart.id)),
         &admin,
     )
     .json(json!({ "payment": { "method": CODE } }))
-    .await;
+    .await
+    .assert_forbidden();
+    app.assert_database_missing("cart_payment", json!({ "cart_id": cart.id }))
+        .await;
+
+    // Even a choice persisted before the method was disabled cannot place an order.
+    create!(CartPayment {
+        method: CODE.to_owned(),
+        method_title: Some("Cash On Delivery".to_owned()),
+        cart_id: Some(cart.id),
+    })
+    .await?;
 
     admin_json(app.post(format!("/admin/sales/orders/create/{}", cart.id)), &admin)
         .json(json!({}))

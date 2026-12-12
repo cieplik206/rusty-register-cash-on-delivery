@@ -2,7 +2,7 @@
 //! shopper sent to the storefront's confirmation, again for a repeated submission and a buy now.
 
 use laravel::testing::prelude::*;
-use rusty_register::checkout::cart::{buy_now_token, parse_buy_now_token};
+use rusty_register::checkout::cart::buy_now_token;
 use rusty_register::models::checkout::Cart as CartModel;
 use rusty_register::models::sales::{Order, OrderPayment};
 use rusty_register::support::routes;
@@ -123,10 +123,8 @@ async fn a_buy_now_is_placed_on_its_own_cart_and_keeps_the_basket(app: Applicati
     let placed = shopper.place(token.clone()).await;
     placed.assert_ok();
 
-    let redirect = redirect_of(&placed);
-    let (url, query) = redirect.split_once("?buy_now=").expect("the buy now token is carried");
-    assert_eq!(url, gateway::success_url()?);
-    assert_eq!(parse_buy_now_token(Some(&routes::urldecode(query))), Some(buy_now_id));
+    // The core confirms offline orders from the session. No cart token belongs in the URL.
+    assert_eq!(redirect_of(&placed), gateway::success_url()?);
 
     let orders = support::orders_of_cart(buy_now_id).await;
     assert_eq!(orders.len(), 1);
